@@ -5,19 +5,19 @@ class ClaudeCodeLauncher < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/BaranDev/claude-code-launcher/releases/download/v1.2.5/claude-launcher-aarch64-apple-darwin"
-      sha256 "1efd412681a830fcaf89ff3a0416cc5eb83e985cb60a8c73b1f25b518689155a"
+      url "https://github.com/BaranDev/claude-code-launcher/releases/download/v1.2.6/claude-launcher-aarch64-apple-darwin"
+      sha256 "f925a37db6cf553db4a424edd7f1f93675983a1e9d009bec5b38379f8c99a189"
     end
     on_intel do
-      url "https://github.com/BaranDev/claude-code-launcher/releases/download/v1.2.5/claude-launcher-x86_64-apple-darwin"
-      sha256 "dc1fd6a4339293df7b7867132c382699331986974a5affe07c3db0b7b95b1d86"
+      url "https://github.com/BaranDev/claude-code-launcher/releases/download/v1.2.6/claude-launcher-x86_64-apple-darwin"
+      sha256 "28d89a388a525799ddda7c1681dab68c37bfc44ba16cb8445d65c60b781242f0"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/BaranDev/claude-code-launcher/releases/download/v1.2.5/claude-launcher-x86_64-unknown-linux-musl"
-      sha256 "ce7982b59da126e5746e714047ad9bd1db42a414d1198a3b4ef1ad7d567d5f19"
+      url "https://github.com/BaranDev/claude-code-launcher/releases/download/v1.2.6/claude-launcher-x86_64-unknown-linux-musl"
+      sha256 "7fc2bba992f447f9251c89b79fc2e3f49a16b5557e5de0c78651d02634b68071"
     end
   end
 
