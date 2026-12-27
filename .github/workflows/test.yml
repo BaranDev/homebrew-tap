@@ -47,3 +47,26 @@ jobs:
           scoop install barandev/claude-code-launcher
       - name: The program answers
         run: claude-launcher --version
+
+  chocolatey:
+    name: Chocolatey
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install
+        run: |
+          choco pack chocolatey/claude-code-launcher.nuspec
+          choco install claude-code-launcher --source . --yes --no-progress
+      - name: The program answers
+        run: claude-launcher --version
+      - name: Uninstall leaves nothing
+        run: |
+          choco uninstall claude-code-launcher --yes
+          $left = "$env:ChocolateyInstall\lib\claude-code-launcher", "$env:ChocolateyInstall\bin\claude-launcher.exe" | Where-Object { Test-Path $_ }
+          if ($left) { throw "Still there: $left" }

@@ -18,3 +18,5 @@ scoop install barandev/claude-code-launcher
 ```
 
 Then run `claude-launcher`. The first start can add the short `ccl` command.
+
+The [chocolatey](chocolatey) folder holds the source of the Chocolatey package.

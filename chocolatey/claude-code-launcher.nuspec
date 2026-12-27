@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>claude-code-launcher</id>
+    <version>1.2.4</version>
+    <title>Claude Launcher</title>
+    <authors>BaranDev</authors>
+    <owners>BaranDev</owners>
+    <projectUrl>https://github.com/BaranDev/claude-code-launcher</projectUrl>
+    <packageSourceUrl>https://github.com/BaranDev/homebrew-tap/tree/main/chocolatey</packageSourceUrl>
+    <docsUrl>https://github.com/BaranDev/claude-code-launcher/blob/main/GUIDE.md</docsUrl>
+    <bugTrackerUrl>https://github.com/BaranDev/claude-code-launcher/issues</bugTrackerUrl>
+    <licenseUrl>https://github.com/BaranDev/claude-code-launcher/blob/main/LICENSE</licenseUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/BaranDev/claude-code-launcher@v1.2.4/assets/icon.png</iconUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <copyright>BaranDev</copyright>
+    <tags>claude claude-code cli session-manager terminal tui</tags>
+    <summary>Find, search and resume every Claude Code chat from every project.</summary>
+    <description>Find, search and resume every Claude Code chat from every project. It warns you before old chats are deleted and brings deleted ones back for 30 days.
+
+Run `claude-launcher` in a terminal. Its welcome screen can add the short command `ccl`.
+
+It needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 2.1.335 or newer and 64-bit Windows.
+
+Unofficial, not affiliated with or endorsed by Anthropic.</description>
+    <releaseNotes>https://github.com/BaranDev/claude-code-launcher/releases/tag/v1.2.4</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>
