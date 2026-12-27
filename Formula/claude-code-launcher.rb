@@ -1,7 +1,6 @@
 class ClaudeCodeLauncher < Formula
   desc "Find, search and resume every Claude Code chat from every project"
   homepage "https://github.com/BaranDev/claude-code-launcher"
-  version "1.2.4"
   license :cannot_represent
 
   on_macos do
