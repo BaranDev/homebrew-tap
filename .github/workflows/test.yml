@@ -1,0 +1,49 @@
+name: Install test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  homebrew:
+    name: Homebrew (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    steps:
+      - name: Put brew on the PATH
+        if: runner.os == 'Linux'
+        run: echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+      - name: Install
+        run: brew install barandev/tap/claude-code-launcher
+      - name: Test and check the formula
+        run: |
+          brew test barandev/tap/claude-code-launcher
+          brew audit --strict --online barandev/tap/claude-code-launcher
+      - name: The program answers
+        run: claude-launcher --version
+
+  scoop:
+    name: Scoop
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Install Scoop
+        run: |
+          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+          "$HOME\scoop\shims" >> $env:GITHUB_PATH
+      - name: Install
+        run: |
+          scoop bucket add barandev https://github.com/BaranDev/homebrew-tap
+          scoop install barandev/claude-code-launcher
+      - name: The program answers
+        run: claude-launcher --version
