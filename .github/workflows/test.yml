@@ -7,66 +7,143 @@ on:
 
 permissions: {}
 
+env:
+  TEST: https://raw.githubusercontent.com/BaranDev/claude-code-launcher/main/tests/first_start.py
+
 jobs:
-  homebrew:
-    name: Homebrew (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, ubuntu-latest]
-    steps:
-      - name: Put brew on the PATH
-        if: runner.os == 'Linux'
-        run: echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
-      - name: Install
-        run: brew install barandev/tap/claude-code-launcher
-      - name: Test and check the formula
-        run: |
-          brew test barandev/tap/claude-code-launcher
-          brew audit --strict --online barandev/tap/claude-code-launcher
-      - name: The program answers
-        run: claude-launcher --version
-
-  scoop:
-    name: Scoop
-    runs-on: windows-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: pwsh
-    steps:
-      - name: Install Scoop
-        run: |
-          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
-          "$HOME\scoop\shims" >> $env:GITHUB_PATH
-      - name: Install
-        run: |
-          scoop bucket add barandev https://github.com/BaranDev/homebrew-tap
-          scoop install barandev/claude-code-launcher
-      - name: The program answers
-        run: claude-launcher --version
-
-  chocolatey:
-    name: Chocolatey
-    runs-on: windows-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: pwsh
+  version:
+    name: Wait for npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.find.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Install
+      - name: Find the version and wait until npm has it
+        id: find
         run: |
-          choco pack chocolatey/claude-code-launcher.nuspec
-          choco install claude-code-launcher --source . --yes --no-progress
-      - name: The program answers
-        run: claude-launcher --version
+          version=$(node -p "require('./bucket/claude-code-launcher.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          for name in claude-launcher claude-launcher-win32-x64 claude-launcher-linux-x64 claude-launcher-darwin-arm64; do
+            until curl -fsS -o /dev/null "https://registry.npmjs.org/@barandev/$name/$version"; do sleep 20; done
+          done
+
+  unix:
+    name: ${{ matrix.store }} (${{ matrix.os }})
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, store: npx, command: npx -y @barandev/claude-launcher }
+          - { os: macos-latest, store: npx, command: npx -y @barandev/claude-launcher }
+          - { os: ubuntu-latest, store: npm, install: npm i -g @barandev/claude-launcher, remove: npm rm -g @barandev/claude-launcher }
+          - { os: macos-latest, store: npm, install: npm i -g @barandev/claude-launcher, remove: npm rm -g @barandev/claude-launcher }
+          - { os: ubuntu-latest, store: Homebrew, install: brew install barandev/tap/claude-code-launcher, check: brew test barandev/tap/claude-code-launcher && brew audit --strict --online barandev/tap/claude-code-launcher, remove: brew uninstall claude-code-launcher }
+          - { os: macos-latest, store: Homebrew, install: brew install barandev/tap/claude-code-launcher, check: brew test barandev/tap/claude-code-launcher && brew audit --strict --online barandev/tap/claude-code-launcher, remove: brew uninstall claude-code-launcher }
+          - { os: macos-15-intel, store: Homebrew, install: brew install barandev/tap/claude-code-launcher, remove: brew uninstall claude-code-launcher }
+          - { os: ubuntu-latest, store: Cargo, install: cargo install claude-code-launcher, remove: cargo uninstall claude-code-launcher }
+          - { os: macos-latest, store: Cargo, install: cargo install claude-code-launcher, remove: cargo uninstall claude-code-launcher }
+          - { os: ubuntu-latest, store: one-liner, install: "curl -fsSL https://raw.githubusercontent.com/BaranDev/claude-code-launcher/main/install.sh | sh" }
+          - { os: macos-latest, store: one-liner, install: "curl -fsSL https://raw.githubusercontent.com/BaranDev/claude-code-launcher/main/install.sh | sh" }
+    steps:
+      - name: Install Claude Code and the terminal reader
+        run: |
+          npm i -g @anthropic-ai/claude-code
+          python3 -m venv .reader
+          .reader/bin/pip install pyte==0.8.2 ptyprocess==0.7.0
+          curl -fsSL -o first_start.py "$TEST"
+          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+      - name: Install
+        if: matrix.install
+        run: ${{ matrix.install }}
+      - name: Check the formula
+        if: matrix.check
+        run: ${{ matrix.check }}
+      - name: Open a new terminal
+        run: |
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Use it like a new user
+        env:
+          COMMAND: ${{ matrix.command || 'claude-launcher' }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: .reader/bin/python first_start.py "$COMMAND" --version "$VERSION"
       - name: Uninstall leaves nothing
         run: |
-          choco uninstall claude-code-launcher --yes
-          $left = "$env:ChocolateyInstall\lib\claude-code-launcher", "$env:ChocolateyInstall\bin\claude-launcher.exe" | Where-Object { Test-Path $_ }
-          if ($left) { throw "Still there: $left" }
+          ${{ matrix.remove }}
+          hash -r
+          for name in claude-launcher ccl; do
+            if command -v "$name"; then echo "$name is still there"; exit 1; fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: screens-${{ matrix.store }}-${{ matrix.os }}
+          path: screens
+
+  windows:
+    name: ${{ matrix.store }} (windows-latest)
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { store: npx, command: npx -y @barandev/claude-launcher }
+          - { store: npm, install: npm i -g @barandev/claude-launcher, remove: npm rm -g @barandev/claude-launcher }
+          - { store: Scoop, install: "scoop bucket add barandev https://github.com/BaranDev/homebrew-tap; scoop install barandev/claude-code-launcher", remove: scoop uninstall claude-code-launcher }
+          - { store: Cargo, install: cargo install claude-code-launcher, remove: cargo uninstall claude-code-launcher }
+          - { store: Chocolatey, install: choco install claude-code-launcher --yes --no-progress, remove: choco uninstall claude-code-launcher --yes, any_version: true }
+          - { store: Chocolatey package, install: choco pack chocolatey/claude-code-launcher.nuspec; choco install claude-code-launcher --source . --yes --no-progress, remove: choco uninstall claude-code-launcher --yes }
+          - { store: one-liner, install: "irm https://raw.githubusercontent.com/BaranDev/claude-code-launcher/main/install.ps1 | iex" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install Claude Code and the terminal reader
+        run: |
+          npm i -g @anthropic-ai/claude-code
+          python -m venv .reader
+          .reader\Scripts\pip install pyte==0.8.2 pywinpty==3.1.2
+          curl.exe -fsSL -o first_start.py $env:TEST
+      - name: Install Scoop
+        if: matrix.store == 'Scoop'
+        run: |
+          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+          "$HOME\scoop\shims" >> $env:GITHUB_PATH
+      - name: Install
+        if: matrix.install
+        run: ${{ matrix.install }}
+      - name: Open a new terminal
+        run: |
+          $now = $env:Path -split ";"
+          "Machine", "User" |
+            ForEach-Object { [Environment]::GetEnvironmentVariable("Path", $_) -split ";" } |
+            Where-Object { $_ -and $now -notcontains $_ } |
+            ForEach-Object { $_ >> $env:GITHUB_PATH }
+      - name: Use it like a new user
+        env:
+          PYTHONUTF8: 1
+          COMMAND: ${{ matrix.command || 'claude-launcher' }}
+          VERSION: ${{ !matrix.any_version && needs.version.outputs.version || '' }}
+        run: .reader\Scripts\python first_start.py $env:COMMAND "--version=$env:VERSION"
+      - name: Uninstall leaves nothing
+        run: |
+          ${{ matrix.remove }}
+          $left = Get-Command claude-launcher, ccl -ErrorAction SilentlyContinue
+          if ($left) { $left | Format-List Source; throw "still there" }
+          $global:LASTEXITCODE = 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: screens-${{ matrix.store }}-windows
+          path: screens
